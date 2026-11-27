@@ -1,3 +1,10 @@
+@@||s.youtube.com^
+@@||video-stats.l.google.com^
+@@||clients4.google.com^
+@@||graph.facebook.com^
+@@||connect.facebook.net^
+@@||momo.vn^
+@@||vnpay.vn^
 [Adblock Plus]
 ||0--4.com^
 ||0--d.com^
@@ -20741,6 +20748,7 @@
 ||ads.salemall.vn^
 ||ads.samba.tv^
 ||ads.samnytt.se^
+||ads.samsung.com^
 ||ads.samsungads.com^
 ||ads.samurai15.com^
 ||ads.sandino.net^
@@ -21037,6 +21045,7 @@
 ||ads.tuniscope.com^
 ||ads.turbolubergv.com^
 ||ads.tv21.tv^
+||ads.tv360.vn^
 ||ads.tvb.com^
 ||ads.tver.jp^
 ||ads.tvmnews.mt^
@@ -21119,6 +21128,7 @@
 ||ads.videohub.tv^
 ||ads.videy.co^
 ||ads.vidoomy.com^
+||ads.vieon.vn^
 ||ads.vietbao.vn^
 ||ads.villeroy-boch.net^
 ||ads.vipcams.com^
@@ -27900,6 +27910,7 @@
 ||ambiciubzprxl.website^
 ||ambient-lighting.shop^
 ||ambient-platform.com^
+||ambient-platform.vn^
 ||ambientdsp.cachefly.net^
 ||ambientdsp.com^
 ||ambientdusk.com^
@@ -94486,6 +94497,7 @@
 ||fptls2.com^
 ||fptls3.com^
 ||fptls4.com^
+||fptplay-ads.fpt.vn^
 ||fpv6dk.elceego.pl^
 ||fpvbvoussvxqh.online^
 ||fpvs26m4xq.data.adobedc.net^
@@ -101425,6 +101437,7 @@
 ||gpm-mon-va.bytegsdk.com^
 ||gpm-mon-va.byteoversea.com^
 ||gpm.ltd^
+||gpm.samsungqbe.com^
 ||gpmodmpdrwbrx.space^
 ||gpmstip-dr.net.mydays.de^
 ||gpndmekruvrzt.site^
@@ -150154,6 +150167,7 @@
 ||ngfhkglghgdjliwgh.online^
 ||ngfkrduait.com^
 ||ngfruitiesmatc.info^
+||ngfts.lge.com^
 ||nghivugi92.com^
 ||nghnbogvkojlk.space^
 ||ngicwqnazmecv.online^
