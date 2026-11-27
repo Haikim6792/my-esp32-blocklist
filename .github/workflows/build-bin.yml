@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       max_entries:
-        description: 'Số lượng mục tối đa muốn đóng gói (ví dụ: 180000, 300000, 555000)'
+        description: 'Số lượng mục tối đa muốn đóng gói (ví dụ: 266000, 400000, 555000)'
         required: true
         default: '555000'
       use_previous_check:
@@ -73,20 +73,20 @@ jobs:
           MAX_ENTRIES="${{ github.event.inputs.max_entries || '555000' }}"
           USE_PREV="${{ github.event.inputs.use_previous_check || 'false' }}"
 
+          SOURCES=(
+            custom_vn.txt
+            https://abpvn.com/filter/abpvn-I2P56A.txt
+            https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt
+            https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt
+            https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt
+          )
+
           if [[ "$USE_PREV" == "true" && -f blocklist.bin ]]; then
             cp blocklist.bin prev_blocklist.bin
-            python3 build_blocklist.py --allow-missing --previous prev_blocklist.bin --max-entries "$MAX_ENTRIES" blocklist.bin \
-              custom_vn.txt \
-              https://abpvn.com/filter/abpvn-I2P56A.txt \
-              https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt \
-              https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt
+            python3 build_blocklist.py --allow-missing --previous prev_blocklist.bin --max-entries "$MAX_ENTRIES" blocklist.bin "${SOURCES[@]}"
             rm -f prev_blocklist.bin
           else
-            python3 build_blocklist.py --allow-missing --max-entries "$MAX_ENTRIES" blocklist.bin \
-              custom_vn.txt \
-              https://abpvn.com/filter/abpvn-I2P56A.txt \
-              https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt \
-              https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt
+            python3 build_blocklist.py --allow-missing --max-entries "$MAX_ENTRIES" blocklist.bin "${SOURCES[@]}"
           fi
 
           rm -f custom_vn.txt
