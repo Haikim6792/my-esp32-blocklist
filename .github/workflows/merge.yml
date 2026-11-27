@@ -1,20 +1,7 @@
-name: Merge VN First DNS Blocklist
-
-on:
-  schedule:
-    - cron: '0 19 * * *'
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build VN-Priority Blocklist
+- name: Build VN-Priority Blocklist
         run: |
+          set -o pipefail
+
           # 1. Whitelist chống lỗi app & lịch sử xem (luôn nằm đầu tiên)
           cat << 'EOF' > whitelist.txt
           @@||s.youtube.com^
@@ -26,15 +13,20 @@ jobs:
           @@||vnpay.vn^
           EOF
 
-          # 2. ƯU TIÊN SỐ 1: ABPVN (lọc chỉ lấy rule domain ||tenmien^ phù hợp DNS)
-          curl -sL "https://abpvn.com/filter/abpvn-I2P56A.txt" \
-            | grep -E '^\|\|[a-zA-Z0-9.-]+\^$' > vn.txt
+          : > vn.txt
+
+          # 2. ƯU TIÊN SỐ 1: ABPVN (lọc domain ||tenmien^ phù hợp DNS)
+          curl -fsSL "https://abpvn.com/filter/abpvn-I2P56A.txt" \
+            | tr -d '\r' \
+            | grep -E '^\|\|[a-zA-Z0-9.-]+\^$' >> vn.txt || true
 
           # 3. ƯU TIÊN SỐ 2: HostsVN (chuyên miền quảng cáo/tracking Việt Nam)
-          curl -sL "https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt" \
+          curl -fsSL "https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt" \
+            | tr -d '\r' \
             | grep -vE '^(#|$)' \
-            | sed 's/\r$//' \
-            | sed 's/^/||/;s/$/^/' >> vn.txt
+            | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
+            | grep -E '^[a-zA-Z0-9.-]+$' \
+            | sed 's/^/||/;s/$/^/' >> vn.txt || true
 
           # 4. ƯU TIÊN SỐ 3: Mạng quảng cáo & Smart TV phổ biến tại VN
           cat << 'EOF' >> vn.txt
@@ -65,21 +57,14 @@ jobs:
 
           sort -u vn.txt > vn_clean.txt
 
-          # 5. Phần dung lượng còn lại nạp HaGeZi Multi PRO (quốc tế)
-          curl -sL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt" \
+          # 5. Phần còn lại nạp HaGeZi Multi PRO (quốc tế)
+          curl -fsSL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt" \
+            | tr -d '\r' \
             | grep -E '^\|\|[a-zA-Z0-9.-]+\^$' \
-            | sort -u > global_clean.txt
+            | sort -u > global_clean.txt || : > global_clean.txt
 
-          # Gộp VN trước -> Quốc tế sau, giới hạn 180.000 dòng để nạp trọn vẹn không rớt
-          cat vn_clean.txt global_clean.txt | awk '!seen[$0]++' | head -n 180000 > body.txt
+          # Gộp VN trước -> Quốc tế sau, giới hạn 180.000 dòng sạch sẽ
+          awk '!seen[$0]++ { print; if (++c >= 180000) exit }' vn_clean.txt global_clean.txt > body.txt
 
           cat whitelist.txt body.txt > merged-blocklist.txt
           rm -f whitelist.txt vn.txt vn_clean.txt global_clean.txt body.txt
-
-      - name: Commit and Push
-        run: |
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add merged-blocklist.txt
-          git commit -m "Update VN-first blocklist ($(wc -l < merged-blocklist.txt) rules)" || exit 0
-          git push
