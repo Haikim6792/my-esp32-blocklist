@@ -1,8 +1,8 @@
-name: Merge 555k DNS Blocklist
+name: Merge VN First DNS Blocklist
 
 on:
   schedule:
-    - cron: '0 19 * * *' # Tự động chạy lúc 2:00 sáng giờ VN mỗi ngày
+    - cron: '0 19 * * *'
   workflow_dispatch:
 
 jobs:
@@ -13,29 +13,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download and Cap at 555k Domains
+      - name: Build VN-Priority Blocklist
         run: |
-          # 1. Tải HaGeZi Multi PRO++ (~380.000 tên miền - chặn rất mạnh nhưng vẫn an toàn)
-          curl -sL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt" > raw.txt
-          echo "" >> raw.txt
-
-          # 2. Tải HaGeZi Threat Intelligence Feeds (~180.000 tên miền mã độc, lừa đảo)
-          curl -sL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt" >> raw.txt
-          echo "" >> raw.txt
-
-          # 3. Tải HostsVN (Chuyên biệt quảng cáo & tracking Việt Nam)
-          curl -sL "https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt" \
-            | grep -vE '^(#|$)' \
-            | sed 's/\r$//' \
-            | sed 's/^/||/;s/$/^/' >> raw.txt
-
-          # 4. Chuẩn hóa, xóa trùng lặp và chốt đúng 555.000 dòng
-          grep -vE '^(!|#|$)' raw.txt \
-            | sed 's/^[ \t]*//' \
-            | sort -u \
-            | head -n 555000 > body.txt
-
-          # 5. Chèn Whitelist chống lỗi app & lịch sử xem lên đầu
+          # 1. Whitelist chống lỗi app & lịch sử xem (luôn nằm đầu tiên)
           cat << 'EOF' > whitelist.txt
           @@||s.youtube.com^
           @@||video-stats.l.google.com^
@@ -44,18 +24,62 @@ jobs:
           @@||connect.facebook.net^
           @@||momo.vn^
           @@||vnpay.vn^
-          @@||shopee.vn^
-          @@||lazada.vn^
-          @@||tiki.vn^
           EOF
 
+          # 2. ƯU TIÊN SỐ 1: ABPVN (lọc chỉ lấy rule domain ||tenmien^ phù hợp DNS)
+          curl -sL "https://abpvn.com/filter/abpvn-I2P56A.txt" \
+            | grep -E '^\|\|[a-zA-Z0-9.-]+\^$' > vn.txt
+
+          # 3. ƯU TIÊN SỐ 2: HostsVN (chuyên miền quảng cáo/tracking Việt Nam)
+          curl -sL "https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt" \
+            | grep -vE '^(#|$)' \
+            | sed 's/\r$//' \
+            | sed 's/^/||/;s/$/^/' >> vn.txt
+
+          # 4. ƯU TIÊN SỐ 3: Mạng quảng cáo & Smart TV phổ biến tại VN
+          cat << 'EOF' >> vn.txt
+          ||admicro.vn^
+          ||eclick.vn^
+          ||ambient-platform.vn^
+          ||ants.vn^
+          ||novanet.vn^
+          ||polyad.net^
+          ||adtima.vn^
+          ||urekamedia.vn^
+          ||yomedia.vn^
+          ||blueseed.tv^
+          ||clevertap-prod.com^
+          ||appsflyer.com^
+          ||adjust.com^
+          ||branch.io^
+          ||ads.zaloapp.com^
+          ||fptplay-ads.fpt.vn^
+          ||ads.vieon.vn^
+          ||ads.tv360.vn^
+          ||ads.samsung.com^
+          ||samsungads.com^
+          ||gpm.samsungqbe.com^
+          ||ngfts.lge.com^
+          ||ad.lgappstv.com^
+          EOF
+
+          sort -u vn.txt > vn_clean.txt
+
+          # 5. Phần dung lượng còn lại nạp HaGeZi Multi PRO (quốc tế)
+          curl -sL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt" \
+            | grep -E '^\|\|[a-zA-Z0-9.-]+\^$' \
+            | sort -u > global_clean.txt
+
+          # Gộp VN trước -> Quốc tế sau, giới hạn 180.000 dòng để nạp trọn vẹn không rớt
+          cat vn_clean.txt global_clean.txt | awk '!seen[$0]++' | head -n 180000 > body.txt
+
           cat whitelist.txt body.txt > merged-blocklist.txt
-          rm -f raw.txt body.txt whitelist.txt
+          rm -f whitelist.txt vn.txt vn_clean.txt global_clean.txt body.txt
 
       - name: Commit and Push
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add merged-blocklist.txt
-          git commit -m "Update 555k blocklist ($(wc -l < merged-blocklist.txt) rules)" || exit 0
+          git commit -m "Update VN-first blocklist ($(wc -l < merged-blocklist.txt) rules)" || exit 0
           git push
