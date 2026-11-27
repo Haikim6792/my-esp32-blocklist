@@ -1,0 +1,108 @@
+name: Build Blocklist BIN
+
+on:
+  schedule:
+    - cron: '0 19 * * *' # 02:00 sáng giờ VN hằng ngày
+  workflow_dispatch:
+    inputs:
+      max_entries:
+        description: 'Số lượng mục tối đa muốn đóng gói (ví dụ: 180000, 300000, 555000)'
+        required: true
+        default: '555000'
+      use_previous_check:
+        description: 'Kiểm tra biên độ 0.5x-2x so với blocklist.bin cũ (chọn false khi đổi ngưỡng lớn)'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare custom VN rules & build blocklist.bin
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cat << 'EOF' > custom_vn.txt
+          @@||s.youtube.com^
+          @@||video-stats.l.google.com^
+          @@||clients4.google.com^
+          @@||graph.facebook.com^
+          @@||connect.facebook.net^
+          @@||momo.vn^
+          @@||vnpay.vn^
+          ||admicro.vn^
+          ||eclick.vn^
+          ||ambient-platform.vn^
+          ||ants.vn^
+          ||novanet.vn^
+          ||polyad.net^
+          ||adtima.vn^
+          ||urekamedia.vn^
+          ||yomedia.vn^
+          ||blueseed.tv^
+          ||clevertap-prod.com^
+          ||appsflyer.com^
+          ||adjust.com^
+          ||branch.io^
+          ||ads.zaloapp.com^
+          ||fptplay-ads.fpt.vn^
+          ||ads.vieon.vn^
+          ||ads.tv360.vn^
+          ||ads.samsung.com^
+          ||samsungads.com^
+          ||gpm.samsungqbe.com^
+          ||ngfts.lge.com^
+          ||ad.lgappstv.com^
+          EOF
+
+          MAX_ENTRIES="${{ github.event.inputs.max_entries || '555000' }}"
+          USE_PREV="${{ github.event.inputs.use_previous_check || 'false' }}"
+
+          if [[ "$USE_PREV" == "true" && -f blocklist.bin ]]; then
+            cp blocklist.bin prev_blocklist.bin
+            python3 build_blocklist.py --allow-missing --previous prev_blocklist.bin --max-entries "$MAX_ENTRIES" blocklist.bin \
+              custom_vn.txt \
+              https://abpvn.com/filter/abpvn-I2P56A.txt \
+              https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt \
+              https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt
+            rm -f prev_blocklist.bin
+          else
+            python3 build_blocklist.py --allow-missing --max-entries "$MAX_ENTRIES" blocklist.bin \
+              custom_vn.txt \
+              https://abpvn.com/filter/abpvn-I2P56A.txt \
+              https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt \
+              https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt
+          fi
+
+          rm -f custom_vn.txt
+
+      - name: Commit and push blocklist.bin
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blocklist.bin
+
+          if git diff --cached --quiet; then
+            echo "No changes in blocklist.bin"
+            exit 0
+          fi
+
+          git commit -m "Build blocklist.bin (max_entries=${{ github.event.inputs.max_entries || '555000' }})"
+          git push
