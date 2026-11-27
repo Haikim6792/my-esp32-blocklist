@@ -1,9 +1,9 @@
-name: Merge DNS Blocklists
+name: Merge 555k DNS Blocklist
 
 on:
   schedule:
     - cron: '0 19 * * *' # Tự động chạy lúc 2:00 sáng giờ VN mỗi ngày
-  workflow_dispatch:      # Cho phép bấm chạy thủ công ngay lập tức
+  workflow_dispatch:
 
 jobs:
   build:
@@ -13,44 +13,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download, Format and Merge Lists
+      - name: Download and Cap at 555k Domains
         run: |
-          # 1. Tải HaGeZi Multi PRO (định dạng Adblock sẵn ||domain^)
-          curl -sL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.txt" > raw.txt
+          # 1. Tải HaGeZi Multi PRO++ (~380.000 tên miền - chặn rất mạnh nhưng vẫn an toàn)
+          curl -sL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt" > raw.txt
           echo "" >> raw.txt
 
-          # 2. Tải HostsVN (danh sách domain thuần) và chuyển sang định dạng ||domain^
+          # 2. Tải HaGeZi Threat Intelligence Feeds (~180.000 tên miền mã độc, lừa đảo)
+          curl -sL "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.txt" >> raw.txt
+          echo "" >> raw.txt
+
+          # 3. Tải HostsVN (Chuyên biệt quảng cáo & tracking Việt Nam)
           curl -sL "https://raw.githubusercontent.com/bigdargon/hostsVN/master/option/domain.txt" \
             | grep -vE '^(#|$)' \
             | sed 's/\r$//' \
             | sed 's/^/||/;s/$/^/' >> raw.txt
-          echo "" >> raw.txt
 
-          # 3. Thêm Custom Blacklist (Quảng cáo VN & Smart TV)
-          cat << 'EOF' >> raw.txt
-          ||admicro.vn^
-          ||eclick.vn^
-          ||ambient-platform.vn^
-          ||ants.vn^
-          ||novanet.vn^
-          ||polyad.net^
-          ||adtima.vn^
-          ||ads.zaloapp.com^
-          ||fptplay-ads.fpt.vn^
-          ||ads.vieon.vn^
-          ||ads.tv360.vn^
-          ||ads.samsung.com^
-          ||samsungads.com^
-          ||gpm.samsungqbe.com^
-          ||ngfts.lge.com^
-          ||ad.lgappstv.com^
-          ||androidtvwatsonfe-pa.googleapis.com^
-          EOF
+          # 4. Chuẩn hóa, xóa trùng lặp và chốt đúng 555.000 dòng
+          grep -vE '^(!|#|$)' raw.txt \
+            | sed 's/^[ \t]*//' \
+            | sort -u \
+            | head -n 555000 > body.txt
 
-          # 4. Lọc bỏ dòng trống, comment và xóa dòng trùng lặp
-          grep -vE '^(!|#|$)' raw.txt | sed 's/^[ \t]*//' | sort -u > merged-blocklist.txt
-
-          # 5. Chèn Whitelist chống lỗi app & lịch sử xem lên đầu file
+          # 5. Chèn Whitelist chống lỗi app & lịch sử xem lên đầu
           cat << 'EOF' > whitelist.txt
           @@||s.youtube.com^
           @@||video-stats.l.google.com^
@@ -59,16 +44,18 @@ jobs:
           @@||connect.facebook.net^
           @@||momo.vn^
           @@||vnpay.vn^
+          @@||shopee.vn^
+          @@||lazada.vn^
+          @@||tiki.vn^
           EOF
 
-          cat whitelist.txt merged-blocklist.txt > final.txt
-          mv final.txt merged-blocklist.txt
-          rm -f raw.txt whitelist.txt
+          cat whitelist.txt body.txt > merged-blocklist.txt
+          rm -f raw.txt body.txt whitelist.txt
 
       - name: Commit and Push
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add merged-blocklist.txt
-          git commit -m "Update merged blocklist ($(wc -l < merged-blocklist.txt) rules)" || exit 0
+          git commit -m "Update 555k blocklist ($(wc -l < merged-blocklist.txt) rules)" || exit 0
           git push
