@@ -8,7 +8,7 @@ on:
       max_entries:
         description: 'Số lượng mục tối đa muốn đóng gói (ví dụ: 266000, 400000, 555000)'
         required: true
-        default: '888888'
+        default: '777777'
       use_previous_check:
         description: 'Kiểm tra biên độ 0.5x-2x so với blocklist.bin cũ (chọn false khi đổi ngưỡng lớn)'
         required: true
