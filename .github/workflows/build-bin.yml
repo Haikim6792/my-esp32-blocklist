@@ -8,7 +8,7 @@ on:
       max_entries:
         description: 'Số lượng mục tối đa muốn đóng gói (ví dụ: 266000, 400000, 555000)'
         required: true
-        default: '676767'
+        default: '696969'
       use_previous_check:
         description: 'Kiểm tra biên độ 0.5x-2x so với blocklist.bin cũ (chọn false khi đổi ngưỡng lớn)'
         required: true
@@ -70,7 +70,7 @@ jobs:
           ||ad.lgappstv.com^
           EOF
 
-          MAX_ENTRIES="${{ github.event.inputs.max_entries || '555000' }}"
+          MAX_ENTRIES="${{ github.event.inputs.max_entries || '696969' }}"
           USE_PREV="${{ github.event.inputs.use_previous_check || 'false' }}"
 
           SOURCES=(
@@ -104,5 +104,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Build blocklist.bin (max_entries=${{ github.event.inputs.max_entries || '676767' }})"
+          git commit -m "Build blocklist.bin (max_entries=${{ github.event.inputs.max_entries || '696969' }})"
           git push
